@@ -1,7 +1,6 @@
-def main():
-    print("RAGLab is running!")
+from fastapi import FastAPI
+from raglab.routers.routes import router
 
+app = FastAPI()
 
-if __name__ == "__main__":
-    main()
-
+app.include_router(router)

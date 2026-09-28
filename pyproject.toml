@@ -1,10 +1,12 @@
 [project]
 name = "raglab"
 version = "0.1.0"
-description = "Add your description here"
+description = "An interactive platform for building, visualizing, and evaluating different Retrieval-Augmented Generation (RAG) techniques. It includes minimal implementations of several RAG approaches for question answering."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.141.1",
+]
 
 [project.scripts]
 raglab = "raglab:main"

@@ -53,7 +53,7 @@ LLM_API_KEY=your-key-here
 ### 4. Run the application
 
 ```bash
-uv run uvicorn --app-dir src raglab.main:app --reload
+uv run uvicorn --app-dir src main:app --reload
 ```
 
 The API is available at http://127.0.0.1:8000, with interactive docs at http://127.0.0.1:8000/docs.

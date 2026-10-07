@@ -1,10 +1,11 @@
 from fastapi import APIRouter,Depends,UploadFile,status
 from fastapi.responses import JSONResponse
 from config import get_settings,Settings,settings
-from controllers import DataController , ProjectController
+from controllers import DataController , ProjectController, ProcessController
 import aiofiles
 from models.enums import ResponseSignal
 import logging
+from .schemes.data import ProcessRequest
 
 logger = logging.getLogger('uvicorn.error')
 
@@ -48,3 +49,22 @@ async def upload(project_id : str,file : UploadFile):
                 "file_id": file_id
             }
         )
+
+@data.post("/process/{project_id}")
+async def process(project_id : str,request : ProcessRequest):
+    content  = ProcessController(project_id=project_id).get_file_content(file_id = request.file_id)
+    if content is None:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "signal": ResponseSignal.FILE_VALIDATION_FAILED.value,
+                "message": "Failed to load file content."
+            }
+        )
+    
+    chunks = ProcessController(project_id=project_id).process_file_content(
+        file_content=content,
+        file_id=request.file_id
+    )
+
+    return chunks

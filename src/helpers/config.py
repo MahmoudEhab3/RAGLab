@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     file_allowed_types : list
     file_max_size : int 
     file_default_chunk_size : int 
+    mongo_url : str 
+    mongo_db_name : str 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings() # type: ignore

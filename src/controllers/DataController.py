@@ -3,7 +3,7 @@ import os
 from .BaseController import BaseController
 from .ProjectController import ProjectController
 from fastapi import UploadFile
-from config import settings
+from helpers.config import settings
 from models import ResponseSignal
 
 class DataController(BaseController):

@@ -1,5 +1,5 @@
 from fastapi import APIRouter,Depends,status
-from config import get_settings,Settings
+from helpers.config import get_settings,Settings
 from fastapi.responses import JSONResponse
 
 router = APIRouter(prefix="/api", tags=["general"])

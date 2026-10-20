@@ -9,9 +9,24 @@ class ChunkModel(BaseDataModel):
         super().__init__(db_client = db_client)
         self.collection = self.db_client[DataBaseEnum.COLLECTION_CHUNKS_NAME.value]
 
+    @classmethod
+    async def create_instance(cls, db_client: object):
+        instance = cls(db_client)
+        await instance.init_collection()
+        return instance
+
+    async def init_collection(self):
+        indexes = DataChunk.get_indexes()
+        for index in indexes:
+            await self.collection.create_index(
+                index["key"],
+                name=index["name"],
+                unique=index["unique"]
+            )
+
     async def create_chunk(self,chunk : DataChunk ):
             result = await self.collection.insert_one(
-            chunk.model_dump(by_alias=True)
+            chunk.model_dump(by_alias=True, exclude_none=True)
         )
             chunk.id = result.inserted_id
             return chunk
@@ -37,7 +52,10 @@ class ChunkModel(BaseDataModel):
         inserted_count = 0
         for i in range(0, len(chunk), batch_size):
             batch = chunk[i:i + batch_size]
-            requests = [InsertOne(c.model_dump(by_alias=True)) for c in batch]
+            requests = [
+                InsertOne(c.model_dump(by_alias=True, exclude_none=True))
+                for c in batch
+            ]
             result = await self.collection.bulk_write(requests)
             inserted_count += result.inserted_count
         return inserted_count

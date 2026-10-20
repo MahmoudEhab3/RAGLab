@@ -1,13 +1,15 @@
+import os
+
 from fastapi import APIRouter, Request, UploadFile, status
 from fastapi.responses import JSONResponse
 from helpers.config import settings
 from controllers import DataController, ProcessController
 import aiofiles
-from models.enums import ResponseSignal
+from models.enums import ResponseSignal,AssetTypeEnum
 import logging
 from .schemes.data import ProcessRequest
-from models import ChunkModel, ProjectModel
-from models.db_schemes import DataChunk
+from models import ChunkModel, ProjectModel,AssetModel
+from models.db_schemes import DataChunk, Asset
 
 logger = logging.getLogger('uvicorn.error')
 
@@ -16,9 +18,9 @@ data = APIRouter(prefix="/api", tags=["Data"])
 @data.post("/upload/{project_id}")
 async def upload(request: Request, project_id: str, file: UploadFile):
 
-    project_model = ProjectModel(db_client=request.app.state.db_client)
+    project_model = await ProjectModel.create_instance(db_client=request.app.state.db_client)
 
-    await project_model.get_project_or_create_one(project_id=project_id)
+    project = await project_model.get_project_or_create_one(project_id=project_id)
 
     validate, signal = DataController().validate_uploaded_file(file)
 
@@ -27,6 +29,13 @@ async def upload(request: Request, project_id: str, file: UploadFile):
 
     if file.filename is None or file.filename == "":
         return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"message": "File name is required."})
+
+    if project.id is None:
+        logger.error("Project record has no database ID for project %s", project_id)
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"signal": ResponseSignal.HTTP_500_INTERNAL_SERVER_ERROR.value},
+        )
 
     file_path, file_id = DataController().generate_unique_filepath(
         orig_file_name=file.filename,
@@ -47,12 +56,27 @@ async def upload(request: Request, project_id: str, file: UploadFile):
                 "signal": ResponseSignal.FILE_UPLOAD_FAILED.value
             }
         )
+    
+
+    # store the assets into the database
+    asset_model = await AssetModel.create_instance(
+        db_client=request.app.state.db_client
+    )
+
+    asset_resource = Asset(
+        asset_project_id=project.id,
+        asset_type=AssetTypeEnum.FILE.value,
+        asset_name=file_id,
+        asset_size=os.path.getsize(file_path)
+        )
+    
+
+    await asset_model.create_asset(asset=asset_resource)
 
     return JSONResponse(
             content={
                 "signal": ResponseSignal.FILE_UPLOAD_SUCCESS.value,
                 "file_id": file_id,
-                "project_id": str(project_id)
             }
         )
 
@@ -64,7 +88,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
     overlap_size = process_request.overlap_size if process_request.overlap_size is not None else 20
     do_reset = process_request.do_reset
 
-    project_model = ProjectModel(
+    project_model = await ProjectModel.create_instance(
         db_client=request.app.state.db_client
     )
 
@@ -115,7 +139,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
         for i, chunk in enumerate(file_chunks)
     ]
 
-    chunk_model = ChunkModel(
+    chunk_model = await ChunkModel.create_instance(
         db_client=request.app.state.db_client
     )
 

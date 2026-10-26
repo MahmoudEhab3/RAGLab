@@ -5,5 +5,9 @@ from fastapi.responses import JSONResponse
 router = APIRouter(prefix="/api", tags=["general"])
 
 @router.get("/")
-async def welcome(settings : Settings = Depends(get_settings)):
-    return settings.app_name, settings.version, settings.app_env
+async def welcome(settings: Settings = Depends(get_settings)):
+    return {
+        "app_name": settings.app_name,
+        "version": settings.version,
+        "app_env": settings.app_env,
+    }

@@ -8,6 +8,8 @@ class ResponseSignal(Enum):
     FILE_SIZE_EXCEEDED = "File size exceeded"
     FILE_UPLOAD_SUCCESS = "File upload success"
     FILE_UPLOAD_FAILED = "File upload failed"
+    FILE_ID_ERROR = "File ID error"
+    NO_FILES_ERROR = "No files found"
     PROCESSING_SUCCESS = "Processing success"
     PROCESSING_FAILED = "Processing failed"
     HTTP_500_INTERNAL_SERVER_ERROR = "Internal server error"

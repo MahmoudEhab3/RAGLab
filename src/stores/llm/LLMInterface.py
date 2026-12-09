@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
+from enum import Enum
 
 
 class LLMInterface(ABC):
+    enums: type[Enum]
 
     @abstractmethod
     def set_generation_model(self, model_id: str) -> None:

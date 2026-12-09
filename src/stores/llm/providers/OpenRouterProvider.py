@@ -1,10 +1,12 @@
 from ..LLMInterface import LLMInterface
+from ..LLMEnums import OpenRouterEnums
 
 
 class OpenRouterProvider(LLMInterface):
 
     def __init__(self) -> None:
         super().__init__()
+        self.enums = OpenRouterEnums
         
     def set_generation_model(self, model_id: str):
         raise NotImplementedError("set_generation_model is not implemented for OpenRouterProvider")

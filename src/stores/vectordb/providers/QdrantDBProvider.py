@@ -1,24 +1,26 @@
-from qdrant_client import models, QdrantClient
-from ..vectorDBInterface import VectorDBInterface
-from ..vectorDBEnums import DistanceMethodEnums
 import logging
-from typing import Any, List
-from uuid import uuid4
+from typing import Any
+from uuid import UUID, uuid4
+
+from qdrant_client import QdrantClient, models
+
+from ..vectorDBEnums import DistanceMethodEnums
+from ..vectorDBInterface import VectorDBInterface
+from models.db_schemes import RetrievedDocument
+
 
 class QdrantDBProvider(VectorDBInterface):
-
     def __init__(self, db_path: str, distance_method: str):
-
         self.client: QdrantClient | None = None
         self.db_path = db_path
-
-        if distance_method == DistanceMethodEnums.COSINE.value:
-            self.distance_method = models.Distance.COSINE
-        elif distance_method == DistanceMethodEnums.DOT.value:
-            self.distance_method = models.Distance.DOT
-        else:
-            raise ValueError(f"Unsupported Qdrant distance method: {distance_method}")
-
+        distance_methods = {
+            DistanceMethodEnums.COSINE.value: models.Distance.COSINE,
+            DistanceMethodEnums.DOT.value: models.Distance.DOT,
+        }
+        try:
+            self.distance_method = distance_methods[distance_method]
+        except KeyError as exc:
+            raise ValueError(f"Unsupported Qdrant distance method: {distance_method}") from exc
         self.logger = logging.getLogger(__name__)
 
     def _get_client(self) -> QdrantClient:
@@ -36,25 +38,27 @@ class QdrantDBProvider(VectorDBInterface):
 
     def is_collection_existed(self, collection_name: str) -> bool:
         return self._get_client().collection_exists(collection_name=collection_name)
-    
-    def list_all_collections(self) -> List:
+
+    def list_all_collections(self) -> list:
         return self._get_client().get_collections().collections
-    
-    def get_collection_info(self, collection_name: str) -> dict[str, Any]:
+
+    def get_collection_info(self, collection_name: str) -> dict[str, Any] | None:
+        if not self.is_collection_existed(collection_name):
+            return None
         return self._get_client().get_collection(
             collection_name=collection_name
         ).model_dump()
-    
+
     def delete_collection(self, collection_name: str):
         if self.is_collection_existed(collection_name):
             return self._get_client().delete_collection(collection_name=collection_name)
-        
+
     def create_collection(self, collection_name: str, 
-                                embedding_size: int,
-                                do_reset: bool = False):
+                         embedding_size: int,
+                         do_reset: bool = False):
         if do_reset:
             _ = self.delete_collection(collection_name=collection_name)
-        
+
         if not self.is_collection_existed(collection_name):
             _ = self._get_client().create_collection(
                 collection_name=collection_name,
@@ -63,25 +67,23 @@ class QdrantDBProvider(VectorDBInterface):
                     distance=self.distance_method
                 )
             )
-
             return True
-        
+
         return False
-    
-    def insert_one(self, collection_name: str, text: str, vector: list,
-                         metadata: dict | None = None, 
-                         record_id: str | None = None):
-        
+
+    def insert_one(self, collection_name: str, text: str, vector: list[float],
+                   metadata: dict | None = None,
+                   record_id: int | str | UUID | None = None):
         if not self.is_collection_existed(collection_name):
             self.logger.error(f"Can not insert new record to non-existed collection: {collection_name}")
             return False
-        
+
         try:
-            self._get_client().upload_points(
+            self._get_client().upsert(
                 collection_name=collection_name,
                 points=[
                     models.PointStruct(
-                        id=record_id or str(uuid4()),
+                        id=record_id if record_id is not None else str(uuid4()),
                         vector=vector,
                         payload={
                             "text": text, "metadata": metadata
@@ -95,24 +97,22 @@ class QdrantDBProvider(VectorDBInterface):
             return False
 
         return True
-    
-    def insert_many(self, collection_name: str, texts: list, 
-                          vectors: list, metadata: list | None = None, 
-                          record_ids: list | None = None, batch_size: int = 50):
 
-        if len(vectors) != len(texts):
+    def insert_many(self, collection_name: str, texts: list[str],
+                    vectors: list[list[float]], metadata: list[dict | None] | None = None,
+                    record_ids: list[int | str | UUID] | None = None,
+                    batch_size: int = 50):
+        if len(texts) != len(vectors):
             raise ValueError("texts and vectors must have the same length")
         if batch_size <= 0:
             raise ValueError("batch_size must be greater than zero")
-        
-        if metadata is None:
-            metadata = [None] * len(texts)
-        elif len(metadata) != len(texts):
+
+        metadata_values = metadata if metadata is not None else [None] * len(texts)
+        if len(metadata_values) != len(texts):
             raise ValueError("metadata must have the same length as texts")
 
-        if record_ids is None:
-            record_ids = [None] * len(texts)
-        elif len(record_ids) != len(texts):
+        point_ids = record_ids if record_ids is not None else [str(uuid4()) for _ in texts]
+        if len(point_ids) != len(texts):
             raise ValueError("record_ids must have the same length as texts")
 
         for i in range(0, len(texts), batch_size):
@@ -120,12 +120,12 @@ class QdrantDBProvider(VectorDBInterface):
 
             batch_texts = texts[i:batch_end]
             batch_vectors = vectors[i:batch_end]
-            batch_metadata = metadata[i:batch_end]
-            batch_record_ids = record_ids[i:batch_end]
+            batch_metadata = metadata_values[i:batch_end]
+            batch_record_ids = point_ids[i:batch_end]
 
-            batch_records = [
+            batch_points = [
                 models.PointStruct(
-                    id=batch_record_ids[x] or str(uuid4()),
+                    id=batch_record_ids[x],
                     vector=batch_vectors[x],
                     payload={
                         "text": batch_texts[x], "metadata": batch_metadata[x]
@@ -136,9 +136,9 @@ class QdrantDBProvider(VectorDBInterface):
             ]
 
             try:
-                self._get_client().upload_points(
+                self._get_client().upsert(
                     collection_name=collection_name,
-                    points=batch_records,
+                    points=batch_points,
                     wait=True,
                 )
             except Exception as e:
@@ -146,11 +146,23 @@ class QdrantDBProvider(VectorDBInterface):
                 return False
 
         return True
-        
-    def search_by_vector(self, collection_name: str, vector: list, limit: int = 5):
 
-        return self._get_client().query_points(
+    def search_by_vector(self, collection_name: str, vector: list[float],
+                         limit: int = 5) -> list[RetrievedDocument]:
+        if not self.is_collection_existed(collection_name):
+            return []
+        results = self._get_client().query_points(
             collection_name=collection_name,
             query=vector,
-            limit=limit
+            limit=limit,
+            with_payload=True,
         ).points
+        documents = []
+        for result in results:
+            payload = result.payload
+            if payload is None or not isinstance(payload.get("text"), str):
+                raise ValueError("Qdrant result is missing its text payload")
+            documents.append(
+                RetrievedDocument(score=result.score, text=payload["text"])
+            )
+        return documents

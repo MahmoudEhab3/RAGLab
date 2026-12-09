@@ -11,6 +11,7 @@ class CoHereProvider(LLMInterface):
                  default_generation_max_output_tokens: int = 1000,
                  default_generation_temperature: float = 0.1):
 
+        self.enums = CoHereEnums
         self.api_key = api_key
 
         self.default_input_max_characters = default_input_max_characters

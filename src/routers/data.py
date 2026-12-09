@@ -207,7 +207,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
             logger.error("No valid chunks were generated for file %s", file_id)
             continue
 
-        no_records += await chunk_model.insert_many_chunks(chunk=file_chunks_records)
+        no_records += await chunk_model.insert_many_chunks(chunks=file_chunks_records)
         no_files += 1
 
     return JSONResponse(

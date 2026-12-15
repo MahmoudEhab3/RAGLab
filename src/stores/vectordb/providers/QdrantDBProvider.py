@@ -29,7 +29,10 @@ class QdrantDBProvider(VectorDBInterface):
         return self.client
 
     def connect(self):
-        self.client = QdrantClient(path=self.db_path)
+        if self.db_path.startswith(("http://", "https://")):
+            self.client = QdrantClient(url=self.db_path)
+        else:
+            self.client = QdrantClient(path=self.db_path)
 
     def disconnect(self):
         if self.client is not None:

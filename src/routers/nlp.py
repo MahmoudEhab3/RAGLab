@@ -12,7 +12,7 @@ logger = logging.getLogger('uvicorn.error')
 
 nlp_router = APIRouter(
     prefix="/api/v1/nlp",
-    tags=["api_v1", "nlp"],
+    tags=["nlp"],
 )
 
 @nlp_router.post("/index/push/{project_id}")

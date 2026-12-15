@@ -30,6 +30,13 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -v
+        env:
+          VECTOR_DB_PATH: "./test_db"
+          VECTOR_DB_DISTANCE_METHOD: "Cosine"
+          VECTOR_DB_BACKEND: "QDRANT"
+
+      - name: Run tests
+        run: uv run pytest -v
 
 
 

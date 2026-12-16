@@ -103,11 +103,19 @@ class CoHereProvider(LLMInterface):
             embedding_types=["float"],
         )
 
-        if not response or not response.embeddings or not response.embeddings.float:
+        if not response or not response.embeddings:
             self.logger.error("Error while embedding text with CoHere")
             return None
 
-        return response.embeddings.float[0]
+        embeddings = response.embeddings
+        if isinstance(embeddings, list):
+            return embeddings[0]
+
+        if not embeddings.float_:
+            self.logger.error("Error while embedding text with CoHere")
+            return None
+
+        return embeddings.float_[0]
 
     def construct_prompt(self, prompt: str, role: str):
         return {

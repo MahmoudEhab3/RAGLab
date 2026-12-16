@@ -30,6 +30,7 @@ package = false
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
@@ -41,3 +42,10 @@ pythonpath = ["src"]
 
 [tool.ruff.lint]
 ignore = ["FLY002", "N999"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "basic"
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"

@@ -47,4 +47,4 @@ jobs:
           VECTOR_DB_BACKEND: "QDRANT"
         
       - name: Build Docker image
-        run: docker build -t raglab .
+        run: docker build -t raglab -f docker/raglab/Dockerfile .

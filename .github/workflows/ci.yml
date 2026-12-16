@@ -36,6 +36,9 @@ jobs:
       - name: Check formatting with Ruff
         run: uv run ruff format --check src tests
 
+      - name: Type check with Pyright
+        run: uv run pyright src
+
       - name: Run tests
         run: uv run pytest -v
         env:

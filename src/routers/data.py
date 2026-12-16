@@ -13,24 +13,32 @@ from models.enums import AssetTypeEnum, ResponseSignal
 
 from .schemes.data import ProcessRequest
 
-logger = logging.getLogger('uvicorn.error')
+logger = logging.getLogger("uvicorn.error")
 
 data = APIRouter(prefix="/api", tags=["Data"])
+
 
 @data.post("/upload/{project_id}")
 async def upload(request: Request, project_id: str, file: UploadFile):
 
-    project_model = await ProjectModel.create_instance(db_client=request.app.state.db_client)
+    project_model = await ProjectModel.create_instance(
+        db_client=request.app.state.db_client
+    )
 
     project = await project_model.get_project_or_create_one(project_id=project_id)
 
     validate, signal = DataController().validate_uploaded_file(file)
 
     if not validate:
-        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"message": signal})
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST, content={"message": signal}
+        )
 
     if file.filename is None or file.filename == "":
-        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"message": "File name is required."})
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"message": "File name is required."},
+        )
 
     if project.id is None:
         logger.error("Project record has no database ID for project %s", project_id)
@@ -40,8 +48,7 @@ async def upload(request: Request, project_id: str, file: UploadFile):
         )
 
     file_path, file_id = DataController().generate_unique_filepath(
-        orig_file_name=file.filename,
-        project_id=project_id
+        orig_file_name=file.filename, project_id=project_id
     )
 
     try:
@@ -49,16 +56,12 @@ async def upload(request: Request, project_id: str, file: UploadFile):
             while chunk := await file.read(settings.file_default_chunk_size):
                 await f.write(chunk)
     except Exception as e:  # noqa: BLE001
-
         logger.error(f"Error while uploading file: {e}")
 
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content={
-                "signal": ResponseSignal.FILE_UPLOAD_FAILED.value
-            }
+            content={"signal": ResponseSignal.FILE_UPLOAD_FAILED.value},
         )
-    
 
     # store the assets into the database
     asset_model = await AssetModel.create_instance(
@@ -69,33 +72,37 @@ async def upload(request: Request, project_id: str, file: UploadFile):
         asset_project_id=project.id,
         asset_type=AssetTypeEnum.FILE.value,
         asset_name=file_id,
-        asset_size=os.path.getsize(file_path)
-        )
-    
+        asset_size=os.path.getsize(file_path),
+    )
 
     await asset_model.create_asset(asset=asset_resource)
 
     return JSONResponse(
-            content={
-                "signal": ResponseSignal.FILE_UPLOAD_SUCCESS.value,
-                "file_id": file_id,
-            }
-        )
+        content={
+            "signal": ResponseSignal.FILE_UPLOAD_SUCCESS.value,
+            "file_id": file_id,
+        }
+    )
+
 
 @data.post("/process/{project_id}")
-async def process_endpoint(request: Request, project_id: str, process_request: ProcessRequest):
+async def process_endpoint(
+    request: Request, project_id: str, process_request: ProcessRequest
+):
 
-    chunk_size = process_request.chunk_size if process_request.chunk_size is not None else 100
-    overlap_size = process_request.overlap_size if process_request.overlap_size is not None else 20
+    chunk_size = (
+        process_request.chunk_size if process_request.chunk_size is not None else 100
+    )
+    overlap_size = (
+        process_request.overlap_size if process_request.overlap_size is not None else 20
+    )
     do_reset = process_request.do_reset
 
     project_model = await ProjectModel.create_instance(
         db_client=request.app.state.db_client
     )
 
-    project = await project_model.get_project_or_create_one(
-        project_id=project_id
-    )
+    project = await project_model.get_project_or_create_one(project_id=project_id)
 
     if project.id is None:
         logger.error("Project record has no database ID for project %s", project_id)
@@ -121,31 +128,25 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={
                     "signal": ResponseSignal.FILE_ID_ERROR.value,
-                }
+                },
             )
 
-        project_files_ids = {
-            asset_record.id: asset_record.asset_name
-        }
+        project_files_ids = {asset_record.id: asset_record.asset_name}
 
     else:
-
         project_files = await asset_model.get_all_project_assets(
             asset_project_id=project.id,
             asset_type=AssetTypeEnum.FILE.value,
         )
 
-        project_files_ids = {
-            record.id: record.asset_name
-            for record in project_files
-        }
+        project_files_ids = {record.id: record.asset_name for record in project_files}
 
     if len(project_files_ids) == 0:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={
                 "signal": ResponseSignal.NO_FILES_ERROR.value,
-            }
+            },
         )
 
     process_controller = ProcessController(project_id=project_id)
@@ -158,12 +159,9 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
     )
 
     if do_reset:
-        _ = await chunk_model.delete_chunks_by_project_id(
-            project_id=project.id
-        )
+        _ = await chunk_model.delete_chunks_by_project_id(project_id=project.id)
 
     for asset_id, file_id in project_files_ids.items():
-
         file_content = process_controller.get_file_content(file_id=file_id)
 
         if file_content is None:
@@ -174,15 +172,13 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
             file_content=file_content,
             file_id=file_id,
             chunk_size=chunk_size,
-            overlap_size=overlap_size
+            overlap_size=overlap_size,
         )
 
         if file_chunks is None or len(file_chunks) == 0:
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                content={
-                    "signal": ResponseSignal.PROCESSING_FAILED.value
-                }
+                content={"signal": ResponseSignal.PROCESSING_FAILED.value},
             )
 
         file_chunks_records = []
@@ -216,6 +212,6 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
         content={
             "signal": ResponseSignal.PROCESSING_SUCCESS.value,
             "inserted_chunks": no_records,
-            "processed_files": no_files
+            "processed_files": no_files,
         }
     )

@@ -9,11 +9,14 @@ from ..LLMInterface import LLMInterface
 
 
 class OpenAIProvider(LLMInterface):
-
-    def __init__(self, api_key: str, api_url: str | None = None,
-                 default_input_max_characters: int = 1000,
-                 default_generation_max_output_tokens: int = 1000,
-                 default_generation_temperature: float = 0.1):
+    def __init__(
+        self,
+        api_key: str,
+        api_url: str | None = None,
+        default_input_max_characters: int = 1000,
+        default_generation_max_output_tokens: int = 1000,
+        default_generation_temperature: float = 0.1,
+    ):
 
         self.enums = OpenAIEnums
         self.api_key = api_key
@@ -42,10 +45,15 @@ class OpenAIProvider(LLMInterface):
         self.embedding_size = embedding_size
 
     def process_text(self, text: str):
-        return text[:self.default_input_max_characters].strip()
+        return text[: self.default_input_max_characters].strip()
 
-    def generate_text(self, prompt: str, chat_history: list | None = None, max_output_tokens: int | None = None,
-                     temperature: float | None = None) -> str | None:
+    def generate_text(
+        self,
+        prompt: str,
+        chat_history: list | None = None,
+        max_output_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> str | None:
 
         if chat_history is None:
             chat_history = []
@@ -58,11 +66,21 @@ class OpenAIProvider(LLMInterface):
             self.logger.error("Generation model for OpenAI was not set")
             return None
 
-        max_output_tokens = max_output_tokens if max_output_tokens is not None else self.default_generation_max_output_tokens
-        temperature = temperature if temperature is not None else self.default_generation_temperature
+        max_output_tokens = (
+            max_output_tokens
+            if max_output_tokens is not None
+            else self.default_generation_max_output_tokens
+        )
+        temperature = (
+            temperature
+            if temperature is not None
+            else self.default_generation_temperature
+        )
 
         history = list(chat_history)
-        history.append(self.construct_prompt(prompt=prompt, role=OpenAIEnums.USER.value))
+        history.append(
+            self.construct_prompt(prompt=prompt, role=OpenAIEnums.USER.value)
+        )
 
         response = self.client.chat.completions.create(
             model=self.generation_model_id,
@@ -71,14 +89,21 @@ class OpenAIProvider(LLMInterface):
             temperature=temperature,
         )
 
-        if not response or not response.choices or len(response.choices) == 0 or not response.choices[0].message:
+        if (
+            not response
+            or not response.choices
+            or len(response.choices) == 0
+            or not response.choices[0].message
+        ):
             self.logger.error("Error while generating text with OpenAI")
             return None
 
         content = response.choices[0].message.content
         return content if content is not None else None
 
-    def embed_text(self, text: str, document_type: str | None = None) -> list[float] | None:
+    def embed_text(
+        self, text: str, document_type: str | None = None
+    ) -> list[float] | None:
 
         if not self.client:
             self.logger.error("OpenAI client was not set")
@@ -93,7 +118,12 @@ class OpenAIProvider(LLMInterface):
             input=text,
         )
 
-        if not response or not response.data or len(response.data) == 0 or not response.data[0].embedding:
+        if (
+            not response
+            or not response.data
+            or len(response.data) == 0
+            or not response.data[0].embedding
+        ):
             self.logger.error("Error while embedding text with OpenAI")
             return None
 

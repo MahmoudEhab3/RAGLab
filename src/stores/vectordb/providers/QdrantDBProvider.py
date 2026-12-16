@@ -21,7 +21,9 @@ class QdrantDBProvider(VectorDBInterface):
         try:
             self.distance_method = distance_methods[distance_method]
         except KeyError as exc:
-            raise ValueError(f"Unsupported Qdrant distance method: {distance_method}") from exc
+            raise ValueError(
+                f"Unsupported Qdrant distance method: {distance_method}"
+            ) from exc
         self.logger = logging.getLogger(__name__)
 
     def _get_client(self) -> QdrantClient:
@@ -49,17 +51,19 @@ class QdrantDBProvider(VectorDBInterface):
     def get_collection_info(self, collection_name: str) -> dict[str, Any] | None:
         if not self.is_collection_existed(collection_name):
             return None
-        return self._get_client().get_collection(
-            collection_name=collection_name
-        ).model_dump()
+        return (
+            self._get_client()
+            .get_collection(collection_name=collection_name)
+            .model_dump()
+        )
 
     def delete_collection(self, collection_name: str):
         if self.is_collection_existed(collection_name):
             return self._get_client().delete_collection(collection_name=collection_name)
 
-    def create_collection(self, collection_name: str, 
-                         embedding_size: int,
-                         do_reset: bool = False):
+    def create_collection(
+        self, collection_name: str, embedding_size: int, do_reset: bool = False
+    ):
         if do_reset:
             _ = self.delete_collection(collection_name=collection_name)
 
@@ -67,19 +71,25 @@ class QdrantDBProvider(VectorDBInterface):
             _ = self._get_client().create_collection(
                 collection_name=collection_name,
                 vectors_config=models.VectorParams(
-                    size=embedding_size,
-                    distance=self.distance_method
-                )
+                    size=embedding_size, distance=self.distance_method
+                ),
             )
             return True
 
         return False
 
-    def insert_one(self, collection_name: str, text: str, vector: list[float],
-                   metadata: dict | None = None,
-                   record_id: int | str | UUID | None = None):
+    def insert_one(
+        self,
+        collection_name: str,
+        text: str,
+        vector: list[float],
+        metadata: dict | None = None,
+        record_id: int | str | UUID | None = None,
+    ):
         if not self.is_collection_existed(collection_name):
-            self.logger.error(f"Can not insert new record to non-existed collection: {collection_name}")
+            self.logger.error(
+                f"Can not insert new record to non-existed collection: {collection_name}"
+            )
             return False
 
         try:
@@ -89,9 +99,7 @@ class QdrantDBProvider(VectorDBInterface):
                     models.PointStruct(
                         id=record_id if record_id is not None else str(uuid4()),
                         vector=vector,
-                        payload={
-                            "text": text, "metadata": metadata
-                        }
+                        payload={"text": text, "metadata": metadata},
                     )
                 ],
                 wait=True,
@@ -102,10 +110,15 @@ class QdrantDBProvider(VectorDBInterface):
 
         return True
 
-    def insert_many(self, collection_name: str, texts: list[str],
-                    vectors: list[list[float]], metadata: list[dict | None] | None = None,
-                    record_ids: list[int | str | UUID] | None = None,
-                    batch_size: int = 50):
+    def insert_many(
+        self,
+        collection_name: str,
+        texts: list[str],
+        vectors: list[list[float]],
+        metadata: list[dict | None] | None = None,
+        record_ids: list[int | str | UUID] | None = None,
+        batch_size: int = 50,
+    ):
         if len(texts) != len(vectors):
             raise ValueError("texts and vectors must have the same length")
         if batch_size <= 0:
@@ -115,7 +128,9 @@ class QdrantDBProvider(VectorDBInterface):
         if len(metadata_values) != len(texts):
             raise ValueError("metadata must have the same length as texts")
 
-        point_ids = record_ids if record_ids is not None else [str(uuid4()) for _ in texts]
+        point_ids = (
+            record_ids if record_ids is not None else [str(uuid4()) for _ in texts]
+        )
         if len(point_ids) != len(texts):
             raise ValueError("record_ids must have the same length as texts")
 
@@ -131,11 +146,8 @@ class QdrantDBProvider(VectorDBInterface):
                 models.PointStruct(
                     id=batch_record_ids[x],
                     vector=batch_vectors[x],
-                    payload={
-                        "text": batch_texts[x], "metadata": batch_metadata[x]
-                    }
+                    payload={"text": batch_texts[x], "metadata": batch_metadata[x]},
                 )
-
                 for x in range(len(batch_texts))
             ]
 
@@ -151,16 +163,21 @@ class QdrantDBProvider(VectorDBInterface):
 
         return True
 
-    def search_by_vector(self, collection_name: str, vector: list[float],
-                         limit: int = 5) -> list[RetrievedDocument]:
+    def search_by_vector(
+        self, collection_name: str, vector: list[float], limit: int = 5
+    ) -> list[RetrievedDocument]:
         if not self.is_collection_existed(collection_name):
             return []
-        results = self._get_client().query_points(
-            collection_name=collection_name,
-            query=vector,
-            limit=limit,
-            with_payload=True,
-        ).points
+        results = (
+            self._get_client()
+            .query_points(
+                collection_name=collection_name,
+                query=vector,
+                limit=limit,
+                with_payload=True,
+            )
+            .points
+        )
         documents = []
         for result in results:
             payload = result.payload

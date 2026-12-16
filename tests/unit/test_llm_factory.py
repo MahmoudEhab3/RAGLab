@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 from src.stores.llm.LLMEnums import LLMEnums
@@ -23,9 +22,7 @@ def create_config(**overrides):
 def test_create_openai_provider():
     config = create_config()
 
-    with patch(
-        "src.stores.llm.LLMProviderFactory.OpenAIProvider"
-    ) as mock_provider:
+    with patch("src.stores.llm.LLMProviderFactory.OpenAIProvider") as mock_provider:
         factory = LLMProviderFactory(config)
         result = factory.create(LLMEnums.OPENAI.value)
 
@@ -43,9 +40,7 @@ def test_create_openai_provider():
 def test_create_cohere_provider():
     config = create_config()
 
-    with patch(
-        "src.stores.llm.LLMProviderFactory.CoHereProvider"
-    ) as mock_provider:
+    with patch("src.stores.llm.LLMProviderFactory.CoHereProvider") as mock_provider:
         factory = LLMProviderFactory(config)
         result = factory.create(LLMEnums.COHERE.value)
 

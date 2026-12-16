@@ -14,12 +14,19 @@ class LLMInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def generate_text(self, prompt: str, chat_history: list | None = None, max_output_tokens: int | None = None,
-                     temperature: float | None = None) -> str | None:
+    def generate_text(
+        self,
+        prompt: str,
+        chat_history: list | None = None,
+        max_output_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> str | None:
         raise NotImplementedError
 
     @abstractmethod
-    def embed_text(self, text: str, document_type: str | None = None) -> list[float] | None:
+    def embed_text(
+        self, text: str, document_type: str | None = None
+    ) -> list[float] | None:
         raise NotImplementedError
 
     @abstractmethod

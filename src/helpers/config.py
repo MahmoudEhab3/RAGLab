@@ -28,8 +28,8 @@ class Settings(BaseSettings):
     INPUT_DEFAULT_MAX_CHARACTERS: int | None = None
     GENERATION_DEFAULT_MAX_TOKENS: int | None = None
     GENERATION_DEFAULT_TEMPERATURE: float | None = None
-    VECTOR_DB_PATH: str 
-    VECTOR_DB_DISTANCE_METHOD: str     
+    VECTOR_DB_PATH: str
+    VECTOR_DB_DISTANCE_METHOD: str
     VECTOR_DB_BACKEND: str
     PRIMARY_LANG: str = "en"
     DEFAULT_LANG: str = "en"

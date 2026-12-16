@@ -11,4 +11,3 @@ def test_cohere_enum():
 
 def test_enum_lookup():
     assert LLMEnums("OPENAI") == LLMEnums.OPENAI
-

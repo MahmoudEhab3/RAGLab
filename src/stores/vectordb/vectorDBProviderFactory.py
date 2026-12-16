@@ -12,5 +12,5 @@ class VectorDBProviderFactory:
                 db_path=self.config.VECTOR_DB_PATH,
                 distance_method=self.config.VECTOR_DB_DISTANCE_METHOD,
             )
-        
+
         return None

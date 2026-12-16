@@ -1,5 +1,6 @@
 import os
 
+
 class TemplateParser:
 
     def __init__(self, language: str | None = None, default_language='en'):
@@ -20,9 +21,12 @@ class TemplateParser:
         else:
             self.language = self.default_language
 
-    def get(self, group: str, key: str, vars: dict={}):
+    def get(self, group: str, key: str, vars: dict | None = None):
         if not group or not key:
             return None
+
+        if vars is None:
+            vars = {}
         
         group_path = os.path.join(self.current_path, "locales", self.language, f"{group}.py" )
         targeted_language = self.language

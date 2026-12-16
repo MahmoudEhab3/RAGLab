@@ -1,8 +1,8 @@
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-from src.stores.llm.LLMProviderFactory import LLMProviderFactory
 from src.stores.llm.LLMEnums import LLMEnums
+from src.stores.llm.LLMProviderFactory import LLMProviderFactory
 
 
 def create_config(**overrides):

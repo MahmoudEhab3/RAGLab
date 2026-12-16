@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from ..LLMInterface import LLMInterface
-from ..LLMEnums import OpenAIEnums
-from openai import OpenAI
 import logging
+
+from openai import OpenAI
+
+from ..LLMEnums import OpenAIEnums
+from ..LLMInterface import LLMInterface
 
 
 class OpenAIProvider(LLMInterface):

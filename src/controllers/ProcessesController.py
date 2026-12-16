@@ -1,10 +1,13 @@
+import os
+
+from langchain_community.document_loaders import PyMuPDFLoader, TextLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+from models.enums import ProcessingEnum
+
 from .BaseController import BaseController
 from .ProjectController import ProjectController
-import os
-from langchain_community.document_loaders import TextLoader
-from langchain_community.document_loaders import PyMuPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from models.enums import ProcessingEnum
+
 
 class ProcessController(BaseController):
 

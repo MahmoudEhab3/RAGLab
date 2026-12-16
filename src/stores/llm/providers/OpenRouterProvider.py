@@ -1,5 +1,5 @@
-from ..LLMInterface import LLMInterface
 from ..LLMEnums import OpenRouterEnums
+from ..LLMInterface import LLMInterface
 
 
 class OpenRouterProvider(LLMInterface):

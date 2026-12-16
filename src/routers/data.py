@@ -1,15 +1,17 @@
+import logging
 import os
 
+import aiofiles
 from fastapi import APIRouter, Request, UploadFile, status
 from fastapi.responses import JSONResponse
-from helpers.config import settings
+
 from controllers import DataController, ProcessController
-import aiofiles
-from models.enums import ResponseSignal,AssetTypeEnum
-import logging
+from helpers.config import settings
+from models import AssetModel, ChunkModel, ProjectModel
+from models.db_schemes import Asset, DataChunk
+from models.enums import AssetTypeEnum, ResponseSignal
+
 from .schemes.data import ProcessRequest
-from models import ChunkModel, ProjectModel,AssetModel
-from models.db_schemes import DataChunk, Asset
 
 logger = logging.getLogger('uvicorn.error')
 
@@ -46,7 +48,7 @@ async def upload(request: Request, project_id: str, file: UploadFile):
         async with aiofiles.open(file_path, "wb") as f:
             while chunk := await file.read(settings.file_default_chunk_size):
                 await f.write(chunk)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
 
         logger.error(f"Error while uploading file: {e}")
 

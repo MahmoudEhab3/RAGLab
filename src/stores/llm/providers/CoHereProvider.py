@@ -1,7 +1,9 @@
-from ..LLMInterface import LLMInterface
-from ..LLMEnums import CoHereEnums, DocumentTypeEnum
-import cohere
 import logging
+
+import cohere
+
+from ..LLMEnums import CoHereEnums, DocumentTypeEnum
+from ..LLMInterface import LLMInterface
 
 
 class CoHereProvider(LLMInterface):
@@ -35,8 +37,9 @@ class CoHereProvider(LLMInterface):
     def process_text(self, text: str):
         return text[:self.default_input_max_characters].strip()
 
-    def generate_text(self, prompt: str, chat_history: list = None, max_output_tokens: int = None,
-                     temperature: float = None):
+    def generate_text(self, prompt: str, chat_history: list | None = None,
+                      max_output_tokens: int | None = None,
+                      temperature: float | None = None):
 
         if chat_history is None:
             chat_history = []
@@ -66,7 +69,7 @@ class CoHereProvider(LLMInterface):
 
         return response.text
 
-    def embed_text(self, text: str, document_type: str = None):
+    def embed_text(self, text: str, document_type: str | None = None):
         if not self.client:
             self.logger.error("CoHere client was not set")
             return None

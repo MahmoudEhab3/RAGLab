@@ -1,8 +1,9 @@
 
-from .LLMEnums import LLMEnums
-from .providers.OpenAIProvider import OpenAIProvider
-from .providers.CoHereProvider import CoHereProvider
 from helpers.config import Settings
+
+from .LLMEnums import LLMEnums
+from .providers.CoHereProvider import CoHereProvider
+from .providers.OpenAIProvider import OpenAIProvider
 
 
 class LLMProviderFactory:

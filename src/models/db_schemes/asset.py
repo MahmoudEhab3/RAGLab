@@ -1,20 +1,22 @@
-from pydantic import BaseModel, Field
-from typing import Optional
+from datetime import UTC, datetime
+from typing import ClassVar
+
 from bson.objectid import ObjectId
-from datetime import datetime, timezone
+from pydantic import BaseModel, Field
+
 
 class Asset(BaseModel):
     id: ObjectId | None = Field(default=None, alias="_id")
     asset_project_id: ObjectId
     asset_type: str = Field(..., min_length=1)
     asset_name: str = Field(..., min_length=1)
-    asset_size: Optional[int] = Field(ge=0, default=None)
+    asset_size: int | None = Field(ge=0, default=None)
     asset_config: dict | None = Field(default=None)
-    asset_pushed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    asset_pushed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     
     class Config:
         arbitrary_types_allowed = True
-        json_encoders = {
+        json_encoders: ClassVar = {
             ObjectId: str
         }
 

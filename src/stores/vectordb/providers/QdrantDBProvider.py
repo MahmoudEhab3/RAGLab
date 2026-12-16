@@ -4,9 +4,10 @@ from uuid import UUID, uuid4
 
 from qdrant_client import QdrantClient, models
 
+from models.db_schemes import RetrievedDocument
+
 from ..vectorDBEnums import DistanceMethodEnums
 from ..vectorDBInterface import VectorDBInterface
-from models.db_schemes import RetrievedDocument
 
 
 class QdrantDBProvider(VectorDBInterface):
@@ -95,7 +96,7 @@ class QdrantDBProvider(VectorDBInterface):
                 ],
                 wait=True,
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             self.logger.error(f"Error while inserting batch: {e}")
             return False
 
@@ -144,7 +145,7 @@ class QdrantDBProvider(VectorDBInterface):
                     points=batch_points,
                     wait=True,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.logger.error(f"Error while inserting batch: {e}")
                 return False
 

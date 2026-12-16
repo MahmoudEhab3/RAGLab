@@ -1,8 +1,10 @@
-from .BaseController import BaseController
-from models.db_schemes import Project, DataChunk
-from stores.llm.LLMEnums import DocumentTypeEnum
-from typing import List
 import json
+
+from models.db_schemes import DataChunk, Project
+from stores.llm.LLMEnums import DocumentTypeEnum
+
+from .BaseController import BaseController
+
 
 class NLPController(BaseController):
 
@@ -32,8 +34,8 @@ class NLPController(BaseController):
             json.dumps(collection_info, default=lambda x: x.__dict__)
         )
     
-    def index_into_vector_db(self, project: Project, chunks: List[DataChunk],
-                                   chunks_ids: List[int], 
+    def index_into_vector_db(self, project: Project, chunks: list[DataChunk],
+                                   chunks_ids: list[int],
                                    do_reset: bool | None = False):
         
         # step1: get collection name
@@ -129,7 +131,7 @@ class NLPController(BaseController):
             )
         ]
 
-        full_prompt = "\n\n".join([ documents_prompts,  footer_prompt])
+        full_prompt = f"{documents_prompts}\n\n{footer_prompt}"
 
         # step4: Retrieve the Answer
         answer = self.generation_client.generate_text(

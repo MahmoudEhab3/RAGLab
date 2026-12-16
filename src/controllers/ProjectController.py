@@ -1,7 +1,8 @@
-from pathlib import Path
-from .BaseController import BaseController
-from fastapi import UploadFile
 import os
+from pathlib import Path
+
+from .BaseController import BaseController
+
 
 class ProjectController(BaseController):
 

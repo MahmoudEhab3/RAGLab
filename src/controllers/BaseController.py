@@ -3,6 +3,7 @@ import random
 import string
 from pathlib import Path
 
+
 class BaseController:
     def __init__(self):
         self.base_dir = Path(__file__).resolve().parents[2]

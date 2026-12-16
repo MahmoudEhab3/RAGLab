@@ -4,6 +4,7 @@ from .BaseDataModel import BaseDataModel
 from .db_schemes import Asset
 from .enums.DataBaseEnum import DataBaseEnum
 
+
 class AssetModel(BaseDataModel):
 
     def __init__(self, db_client):

@@ -1,11 +1,11 @@
-from fastapi import APIRouter,Depends,status
-from helpers.config import get_settings,Settings
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends
+
+from helpers.config import Settings, get_settings
 
 router = APIRouter(prefix="/api", tags=["general"])
 
 @router.get("/")
-async def welcome(settings: Settings = Depends(get_settings)):
+async def welcome(settings: Settings = Depends(get_settings)):  # noqa: B008
     return {
         "app_name": settings.app_name,
         "version": settings.version,

@@ -1,12 +1,13 @@
-from fastapi import APIRouter, status, Request
+import logging
+
+from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
-from routers.schemes.nlp import PushRequest, SearchRequest
-from models.ProjectModel import ProjectModel
-from models.ChunkModel import ChunkModel
+
 from controllers import NLPController
 from models import ResponseSignal
-
-import logging
+from models.ChunkModel import ChunkModel
+from models.ProjectModel import ProjectModel
+from routers.schemes.nlp import PushRequest, SearchRequest
 
 logger = logging.getLogger('uvicorn.error')
 

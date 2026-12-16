@@ -1,10 +1,14 @@
-import re
 import os
-from .BaseController import BaseController
-from .ProjectController import ProjectController
+import re
+
 from fastapi import UploadFile
+
 from helpers.config import settings
 from models import ResponseSignal
+
+from .BaseController import BaseController
+from .ProjectController import ProjectController
+
 
 class DataController(BaseController):
 

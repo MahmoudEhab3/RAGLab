@@ -1,6 +1,7 @@
 from .providers import QdrantDBProvider
 from .vectorDBEnums import VectorDBEnums
 
+
 class VectorDBProviderFactory:
     def __init__(self, config):
         self.config = config

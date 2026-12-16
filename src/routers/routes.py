@@ -4,6 +4,7 @@ from helpers.config import Settings, get_settings
 
 router = APIRouter(prefix="/api", tags=["general"])
 
+
 @router.get("/")
 async def welcome(settings: Settings = Depends(get_settings)):  # noqa: B008
     return {

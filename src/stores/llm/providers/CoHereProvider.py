@@ -7,11 +7,13 @@ from ..LLMInterface import LLMInterface
 
 
 class CoHereProvider(LLMInterface):
-
-    def __init__(self, api_key: str,
-                 default_input_max_characters: int = 1000,
-                 default_generation_max_output_tokens: int = 1000,
-                 default_generation_temperature: float = 0.1):
+    def __init__(
+        self,
+        api_key: str,
+        default_input_max_characters: int = 1000,
+        default_generation_max_output_tokens: int = 1000,
+        default_generation_temperature: float = 0.1,
+    ):
 
         self.enums = CoHereEnums
         self.api_key = api_key
@@ -35,11 +37,15 @@ class CoHereProvider(LLMInterface):
         self.embedding_size = embedding_size
 
     def process_text(self, text: str):
-        return text[:self.default_input_max_characters].strip()
+        return text[: self.default_input_max_characters].strip()
 
-    def generate_text(self, prompt: str, chat_history: list | None = None,
-                      max_output_tokens: int | None = None,
-                      temperature: float | None = None):
+    def generate_text(
+        self,
+        prompt: str,
+        chat_history: list | None = None,
+        max_output_tokens: int | None = None,
+        temperature: float | None = None,
+    ):
 
         if chat_history is None:
             chat_history = []
@@ -52,8 +58,16 @@ class CoHereProvider(LLMInterface):
             self.logger.error("Generation model for CoHere was not set")
             return None
 
-        max_output_tokens = max_output_tokens if max_output_tokens is not None else self.default_generation_max_output_tokens
-        temperature = temperature if temperature is not None else self.default_generation_temperature
+        max_output_tokens = (
+            max_output_tokens
+            if max_output_tokens is not None
+            else self.default_generation_max_output_tokens
+        )
+        temperature = (
+            temperature
+            if temperature is not None
+            else self.default_generation_temperature
+        )
 
         response = self.client.chat(
             model=self.generation_model_id,
@@ -86,7 +100,7 @@ class CoHereProvider(LLMInterface):
             model=self.embedding_model_id,
             texts=[self.process_text(text)],
             input_type=input_type,
-            embedding_types=['float'],
+            embedding_types=["float"],
         )
 
         if not response or not response.embeddings or not response.embeddings.float:

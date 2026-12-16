@@ -34,9 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             )
         if not settings.GENERATION_MODEL_ID:
             raise RuntimeError("GENERATION_MODEL_ID must be configured")
-        generation_client.set_generation_model(
-            model_id=settings.GENERATION_MODEL_ID
-        )
+        generation_client.set_generation_model(model_id=settings.GENERATION_MODEL_ID)
         app.state.generation_client = generation_client
 
         embedding_client = llm_provider_factory.create(

@@ -45,3 +45,6 @@ jobs:
           VECTOR_DB_PATH: "./test_db"
           VECTOR_DB_DISTANCE_METHOD: "Cosine"
           VECTOR_DB_BACKEND: "QDRANT"
+        
+      - name: Build Docker image
+        run: docker build -t raglab .

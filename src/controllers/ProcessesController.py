@@ -21,9 +21,7 @@ from .ProjectController import ProjectController
 
 
 class ProcessController(BaseController):
-    def __init__(
-        self, project_id: str, embedding_client: LLMInterface | None = None
-    ):
+    def __init__(self, project_id: str, embedding_client: LLMInterface | None = None):
         super().__init__()
 
         self.project_id = project_id

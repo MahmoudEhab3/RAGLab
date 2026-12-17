@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     OPENAI_API_URL: str | None = None
     COHERE_API_KEY: str | None = None
+    OPENROUTER_API_KEY: str | None = None
     GENERATION_MODEL_ID: str | None = None
     EMBEDDING_MODEL_ID: str | None = None
     EMBEDDING_MODEL_SIZE: int | None = None

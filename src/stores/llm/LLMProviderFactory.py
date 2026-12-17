@@ -3,6 +3,7 @@ from helpers.config import Settings
 from .LLMEnums import LLMEnums
 from .providers.CoHereProvider import CoHereProvider
 from .providers.OpenAIProvider import OpenAIProvider
+from .providers.OpenRouterProvider import OpenRouterProvider
 
 
 class LLMProviderFactory:
@@ -29,6 +30,19 @@ class LLMProviderFactory:
                 return None
             return CoHereProvider(
                 api_key=self.config.COHERE_API_KEY,
+                default_input_max_characters=self.config.INPUT_DEFAULT_MAX_CHARACTERS
+                or 100,
+                default_generation_max_output_tokens=self.config.GENERATION_DEFAULT_MAX_TOKENS
+                or 100,
+                default_generation_temperature=self.config.GENERATION_DEFAULT_TEMPERATURE
+                or 0.7,
+            )
+
+        if provider == LLMEnums.OPENROUTER.value:
+            if not self.config.OPENROUTER_API_KEY:
+                return None
+            return OpenRouterProvider(
+                api_key=self.config.OPENROUTER_API_KEY,
                 default_input_max_characters=self.config.INPUT_DEFAULT_MAX_CHARACTERS
                 or 100,
                 default_generation_max_output_tokens=self.config.GENERATION_DEFAULT_MAX_TOKENS

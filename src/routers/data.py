@@ -149,7 +149,10 @@ async def process_endpoint(
             },
         )
 
-    process_controller = ProcessController(project_id=project_id)
+    process_controller = ProcessController(
+        project_id=project_id,
+        embedding_client=request.app.state.embedding_client,
+    )
 
     no_records = 0
     no_files = 0
@@ -173,6 +176,7 @@ async def process_endpoint(
             file_id=file_id,
             chunk_size=chunk_size,
             overlap_size=overlap_size,
+            chunking_strategy=process_request.chunking_strategy,
         )
 
         if file_chunks is None or len(file_chunks) == 0:

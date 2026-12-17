@@ -64,6 +64,11 @@ uv run uvicorn --app-dir src main:app --reload
 
 The API is available at http://127.0.0.1:8000, with interactive docs at http://127.0.0.1:8000/docs.
 
+The `/api/process/{project_id}` endpoint accepts a `chunking_strategy` of
+`fixed_size`, `recursive` (the default), or `semantic`. Semantic chunking uses
+the configured embedding provider to find topic boundaries; `chunk_size` and
+`overlap_size` still apply.
+
 When running with auto-reload, limit file watching to the application source so Uvicorn does not scan Docker's MongoDB data directory:
 
 ```bash

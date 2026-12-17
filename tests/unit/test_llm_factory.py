@@ -48,6 +48,22 @@ def test_create_cohere_provider():
         assert result == mock_provider.return_value
 
 
+def test_create_openrouter_provider():
+    config = create_config(OPENROUTER_API_KEY="test-openrouter-key")
+
+    with patch("src.stores.llm.LLMProviderFactory.OpenRouterProvider") as mock_provider:
+        factory = LLMProviderFactory(config)
+        result = factory.create(LLMEnums.OPENROUTER.value)
+
+        mock_provider.assert_called_once_with(
+            api_key="test-openrouter-key",
+            default_input_max_characters=500,
+            default_generation_max_output_tokens=200,
+            default_generation_temperature=0.5,
+        )
+        assert result == mock_provider.return_value
+
+
 def test_missing_openai_api_key():
     config = create_config(OPENAI_API_KEY=None)
 
@@ -70,6 +86,17 @@ def test_missing_cohere_api_key():
 
         assert result is None
         mock.assert_not_called()
+
+
+def test_missing_openrouter_api_key():
+    config = create_config(OPENROUTER_API_KEY=None)
+    factory = LLMProviderFactory(config)
+
+    with patch("src.stores.llm.LLMProviderFactory.OpenRouterProvider") as mock_provider:
+        result = factory.create(LLMEnums.OPENROUTER.value)
+
+        assert result is None
+        mock_provider.assert_not_called()
 
 
 def test_unsupported_provider():

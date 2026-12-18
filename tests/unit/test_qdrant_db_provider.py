@@ -49,9 +49,7 @@ def test_native_bm25_and_rrf_hybrid_search():
             limit=3,
         )
 
-        assert [result.text for result in bm25_results] == [
-            "solar eclipse rareterm"
-        ]
+        assert [result.text for result in bm25_results] == ["solar eclipse rareterm"]
         assert hybrid_results[0].text == "solar eclipse rareterm"
     finally:
         provider.disconnect()

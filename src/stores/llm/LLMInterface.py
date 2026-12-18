@@ -30,5 +30,9 @@ class LLMInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def rerank(self, query: str, documents: list[str]) -> list[float] | None:
+        raise NotImplementedError
+
+    @abstractmethod
     def construct_prompt(self, prompt: str, role: str) -> dict[str, str]:
         raise NotImplementedError

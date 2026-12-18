@@ -76,6 +76,20 @@ uses Qdrant's full-text index on each chunk's `text` payload; hybrid mode
 combines that query with dense vector search using Qdrant's built-in reciprocal
 rank fusion (RRF). Qdrant 1.20 or newer is required for BM25 scoring.
 
+Search and RAG answer results can optionally be reranked by setting
+`RERANKING_BACKEND` and `RERANKING_MODEL_ID` in `.env`. Use `COHERE` with a
+Cohere rerank model for native cross-encoder reranking. `OPENAI` and
+`OPENROUTER` use the selected chat model to score each query-passage pair.
+`RERANKING_CANDIDATE_LIMIT` controls how many initial results are considered
+before returning the requested number. Leave `RERANKING_BACKEND` unset to
+disable reranking.
+
+Query rewriting can be enabled by setting `QUERY_REWRITER_BACKEND` and
+`QUERY_REWRITER_MODEL_ID`. The NLP search and answer endpoints rewrite the
+user's query before retrieval; `POST /api/v1/nlp/query/rewrite` returns both
+the original and rewritten query. Leave `QUERY_REWRITER_BACKEND` unset to
+disable rewriting.
+
 When running with auto-reload, limit file watching to the application source so Uvicorn does not scan Docker's MongoDB data directory:
 
 ```bash

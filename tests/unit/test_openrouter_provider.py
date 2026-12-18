@@ -68,3 +68,22 @@ def test_generation_and_embedding_return_none_without_models():
     assert provider.embed_text("text") is None
     client.chat.send.assert_not_called()
     client.embeddings.generate.assert_not_called()
+
+
+def test_rerank_returns_scores_for_query_document_pairs():
+    provider, client = create_provider()
+    provider.set_generation_model("test-rerank-model")
+    response = MagicMock()
+    response.choices[0].message.content = '{"scores": [0.2, 0.9]}'
+    client.chat.send.return_value = response
+
+    scores = provider.rerank("search phrase", ["first passage", "second passage"])
+
+    assert scores == [0.2, 0.9]
+    client.chat.send.assert_called_once()
+    call = client.chat.send.call_args.kwargs
+    assert call["model"] == "test-rerank-model"
+    assert call["response_format"] == {"type": "json_object"}
+    assert call["messages"][1]["content"] == (
+        '{"query": "search phrase", "documents": ["first passage", "second passage"]}'
+    )

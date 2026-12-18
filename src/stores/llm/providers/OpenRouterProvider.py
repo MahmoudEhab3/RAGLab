@@ -4,6 +4,11 @@ from openrouter import OpenRouter
 
 from ..LLMEnums import DocumentTypeEnum, OpenRouterEnums
 from ..LLMInterface import LLMInterface
+from ..RerankingUtils import (
+    RERANKING_SYSTEM_PROMPT,
+    build_reranking_content,
+    parse_reranking_scores,
+)
 
 
 class OpenRouterProvider(LLMInterface):
@@ -124,6 +129,42 @@ class OpenRouterProvider(LLMInterface):
             return None
 
         return embedding
+
+    def rerank(self, query: str, documents: list[str]) -> list[float] | None:
+        if not self.client:
+            self.logger.error("OpenRouter client was not set")
+            return None
+
+        if not self.generation_model_id:
+            self.logger.error("Reranking model for OpenRouter was not set")
+            return None
+
+        if not documents:
+            return []
+
+        response = self.client.chat.send(
+            model=self.generation_model_id,
+            messages=[
+                {"role": "system", "content": RERANKING_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": build_reranking_content(query, documents),
+                },
+            ],
+            response_format={"type": "json_object"},
+            max_tokens=max(32, len(documents) * 12),
+            temperature=0,
+        )
+        if not response or not response.choices:
+            self.logger.error("Error while reranking documents with OpenRouter")
+            return None
+
+        content = response.choices[0].message.content
+        if not isinstance(content, str):
+            self.logger.error("OpenRouter returned no reranking scores")
+            return None
+
+        return parse_reranking_scores(content, len(documents))
 
     def construct_prompt(self, prompt: str, role: str) -> dict[str, str]:
         return {

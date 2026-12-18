@@ -80,7 +80,7 @@ services:
 
  # Qdrant (VectorDB)
   qdrant:
-    image: qdrant/qdrant:v1.13.6
+    image: qdrant/qdrant:v1.20.4
     container_name: qdrant
     volumes:
       - qdrant_data:/qdrant/storage

@@ -2,6 +2,7 @@ import json
 
 from models.db_schemes import DataChunk, Project
 from stores.llm.LLMEnums import DocumentTypeEnum
+from stores.vectordb.vectorDBEnums import SearchModeEnum
 
 from .BaseController import BaseController
 
@@ -75,30 +76,52 @@ class NLPController(BaseController):
 
         return is_inserted
 
-    def search_vector_db_collection(self, project: Project, text: str, limit: int = 10):
+    def search_vector_db_collection(
+        self,
+        project: Project,
+        text: str,
+        limit: int = 10,
+        search_mode: SearchModeEnum = SearchModeEnum.VECTOR,
+    ):
 
         # step1: get collection name
         collection_name = self.create_collection_name(project_id=project.project_id)
 
-        # step2: get text embedding vector
-        vector = self.embedding_client.embed_text(
-            text=text, document_type=DocumentTypeEnum.QUERY.value
-        )
+        if search_mode == SearchModeEnum.BM25:
+            results = self.vectordb_client.search_by_text(
+                collection_name=collection_name, text=text, limit=limit
+            )
+        else:
+            vector = self.embedding_client.embed_text(
+                text=text, document_type=DocumentTypeEnum.QUERY.value
+            )
+            if not vector:
+                return False
 
-        if not vector or len(vector) == 0:
-            return False
-
-        # step3: do semantic search
-        results = self.vectordb_client.search_by_vector(
-            collection_name=collection_name, vector=vector, limit=limit
-        )
+            if search_mode == SearchModeEnum.HYBRID:
+                results = self.vectordb_client.search_hybrid(
+                    collection_name=collection_name,
+                    text=text,
+                    vector=vector,
+                    limit=limit,
+                )
+            else:
+                results = self.vectordb_client.search_by_vector(
+                    collection_name=collection_name, vector=vector, limit=limit
+                )
 
         if not results:
             return False
 
         return results
 
-    def answer_rag_question(self, project: Project, query: str, limit: int = 10):
+    def answer_rag_question(
+        self,
+        project: Project,
+        query: str,
+        limit: int = 10,
+        search_mode: SearchModeEnum = SearchModeEnum.VECTOR,
+    ):
 
         answer, full_prompt, chat_history = None, None, None
 
@@ -107,6 +130,7 @@ class NLPController(BaseController):
             project=project,
             text=query,
             limit=limit,
+            search_mode=search_mode,
         )
 
         if not retrieved_documents or len(retrieved_documents) == 0:

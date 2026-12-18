@@ -58,3 +58,13 @@ class VectorDBInterface(ABC):
     @abstractmethod
     def search_by_vector(self, collection_name: str, vector: list, limit: int) -> list:
         pass
+
+    @abstractmethod
+    def search_by_text(self, collection_name: str, text: str, limit: int) -> list:
+        pass
+
+    @abstractmethod
+    def search_hybrid(
+        self, collection_name: str, text: str, vector: list, limit: int
+    ) -> list:
+        pass

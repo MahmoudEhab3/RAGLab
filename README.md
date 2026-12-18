@@ -69,6 +69,13 @@ The `/api/process/{project_id}` endpoint accepts a `chunking_strategy` of
 the configured embedding provider to find topic boundaries; `chunk_size` and
 `overlap_size` still apply.
 
+Vector search uses the `VECTOR_DB_DISTANCE_METHOD` setting (`cosine`, `dot`,
+`euclid`, or `manhattan`) when creating a collection. The NLP search and answer
+endpoints accept `search_mode`: `vector` (default), `bm25`, or `hybrid`. BM25
+uses Qdrant's full-text index on each chunk's `text` payload; hybrid mode
+combines that query with dense vector search using Qdrant's built-in reciprocal
+rank fusion (RRF). Qdrant 1.20 or newer is required for BM25 scoring.
+
 When running with auto-reload, limit file watching to the application source so Uvicorn does not scan Docker's MongoDB data directory:
 
 ```bash

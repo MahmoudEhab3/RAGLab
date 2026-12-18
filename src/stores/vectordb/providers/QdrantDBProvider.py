@@ -9,6 +9,8 @@ from models.db_schemes import RetrievedDocument
 from ..vectorDBEnums import DistanceMethodEnums
 from ..vectorDBInterface import VectorDBInterface
 
+TEXT_INDEX_FIELD = "text"
+
 
 class QdrantDBProvider(VectorDBInterface):
     def __init__(self, db_path: str, distance_method: str):
@@ -17,9 +19,12 @@ class QdrantDBProvider(VectorDBInterface):
         distance_methods = {
             DistanceMethodEnums.COSINE.value: models.Distance.COSINE,
             DistanceMethodEnums.DOT.value: models.Distance.DOT,
+            DistanceMethodEnums.EUCLID.value: models.Distance.EUCLID,
+            "euclidean": models.Distance.EUCLID,
+            DistanceMethodEnums.MANHATTAN.value: models.Distance.MANHATTAN,
         }
         try:
-            self.distance_method = distance_methods[distance_method]
+            self.distance_method = distance_methods[distance_method.casefold()]
         except KeyError as exc:
             raise ValueError(
                 f"Unsupported Qdrant distance method: {distance_method}"
@@ -67,16 +72,30 @@ class QdrantDBProvider(VectorDBInterface):
         if do_reset:
             _ = self.delete_collection(collection_name=collection_name)
 
-        if not self.is_collection_existed(collection_name):
+        created = not self.is_collection_existed(collection_name)
+        if created:
             _ = self._get_client().create_collection(
                 collection_name=collection_name,
                 vectors_config=models.VectorParams(
                     size=embedding_size, distance=self.distance_method
                 ),
             )
-            return True
 
-        return False
+        self._ensure_text_index(collection_name)
+
+        return created
+
+    def _ensure_text_index(self, collection_name: str):
+        self._get_client().create_payload_index(
+            collection_name=collection_name,
+            field_name=TEXT_INDEX_FIELD,
+            field_schema=models.TextIndexParams(
+                type=models.TextIndexType.TEXT,
+                tokenizer=models.TokenizerType.WORD,
+                scoring=True,
+            ),
+            wait=True,
+        )
 
     def insert_one(
         self,
@@ -178,6 +197,61 @@ class QdrantDBProvider(VectorDBInterface):
             )
             .points
         )
+        return self._to_retrieved_documents(results)
+
+    def search_by_text(
+        self, collection_name: str, text: str, limit: int = 5
+    ) -> list[RetrievedDocument]:
+        if not self.is_collection_existed(collection_name):
+            return []
+
+        self._ensure_text_index(collection_name)
+        results = (
+            self._get_client()
+            .query_points(
+                collection_name=collection_name,
+                query=models.TextQuery(text=text),
+                using=TEXT_INDEX_FIELD,
+                limit=limit,
+                with_payload=True,
+            )
+            .points
+        )
+        return self._to_retrieved_documents(results)
+
+    def search_hybrid(
+        self,
+        collection_name: str,
+        text: str,
+        vector: list[float],
+        limit: int = 5,
+    ) -> list[RetrievedDocument]:
+        if not self.is_collection_existed(collection_name):
+            return []
+
+        self._ensure_text_index(collection_name)
+        results = (
+            self._get_client()
+            .query_points(
+                collection_name=collection_name,
+                prefetch=[
+                    models.Prefetch(query=vector, limit=limit),
+                    models.Prefetch(
+                        query=models.TextQuery(text=text),
+                        using=TEXT_INDEX_FIELD,
+                        limit=limit,
+                    ),
+                ],
+                query=models.RrfQuery(rrf=models.Rrf()),
+                limit=limit,
+                with_payload=True,
+            )
+            .points
+        )
+        return self._to_retrieved_documents(results)
+
+    @staticmethod
+    def _to_retrieved_documents(results) -> list[RetrievedDocument]:
         documents = []
         for result in results:
             payload = result.payload

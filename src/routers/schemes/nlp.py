@@ -1,5 +1,7 @@
 from pydantic import BaseModel
 
+from stores.vectordb.vectorDBEnums import SearchModeEnum
+
 
 class PushRequest(BaseModel):
     do_reset: bool = False
@@ -8,3 +10,4 @@ class PushRequest(BaseModel):
 class SearchRequest(BaseModel):
     text: str
     limit: int = 5
+    search_mode: SearchModeEnum = SearchModeEnum.VECTOR

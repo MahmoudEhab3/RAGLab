@@ -135,7 +135,10 @@ async def search_index(
     )
 
     results = nlp_controller.search_vector_db_collection(
-        project=project, text=search_request.text, limit=search_request.limit
+        project=project,
+        text=search_request.text,
+        limit=search_request.limit,
+        search_mode=search_request.search_mode,
     )
 
     if not results:
@@ -175,6 +178,7 @@ async def answer_rag(request: Request, project_id: str, search_request: SearchRe
         project=project,
         query=search_request.text,
         limit=search_request.limit,
+        search_mode=search_request.search_mode,
     )
 
     if not answer:

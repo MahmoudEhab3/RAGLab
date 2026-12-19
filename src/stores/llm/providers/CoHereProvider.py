@@ -117,6 +117,40 @@ class CoHereProvider(LLMInterface):
 
         return embeddings.float_[0]
 
+    def rerank(self, query: str, documents: list[str]) -> list[float] | None:
+        if not self.client:
+            self.logger.error("CoHere client was not set")
+            return None
+
+        if not self.generation_model_id:
+            self.logger.error("Reranking model for CoHere was not set")
+            return None
+
+        if not documents:
+            return []
+
+        response = self.client.rerank(
+            model=self.generation_model_id,
+            query=query,
+            documents=documents,
+            top_n=len(documents),
+            return_documents=False,
+        )
+        if not response or not response.results:
+            self.logger.error("Error while reranking documents with CoHere")
+            return None
+
+        scores: list[float | None] = [None] * len(documents)
+        for result in response.results:
+            if result.index < 0 or result.index >= len(documents):
+                raise ValueError("CoHere returned an invalid reranking document index")
+            scores[result.index] = result.relevance_score
+
+        if any(score is None for score in scores):
+            raise ValueError("CoHere returned an incomplete reranking result")
+
+        return [score for score in scores if score is not None]
+
     def construct_prompt(self, prompt: str, role: str):
         return {
             "role": role,

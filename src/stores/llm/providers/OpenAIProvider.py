@@ -6,6 +6,11 @@ from openai import OpenAI
 
 from ..LLMEnums import OpenAIEnums
 from ..LLMInterface import LLMInterface
+from ..RerankingUtils import (
+    RERANKING_SYSTEM_PROMPT,
+    build_reranking_content,
+    parse_reranking_scores,
+)
 
 
 class OpenAIProvider(LLMInterface):
@@ -128,6 +133,39 @@ class OpenAIProvider(LLMInterface):
             return None
 
         return response.data[0].embedding
+
+    def rerank(self, query: str, documents: list[str]) -> list[float] | None:
+        if not self.client:
+            self.logger.error("OpenAI client was not set")
+            return None
+
+        if not self.generation_model_id:
+            self.logger.error("Reranking model for OpenAI was not set")
+            return None
+
+        if not documents:
+            return []
+
+        response = self.client.chat.completions.create(
+            model=self.generation_model_id,
+            messages=[
+                {"role": "system", "content": RERANKING_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": build_reranking_content(query, documents),
+                },
+            ],
+            response_format={"type": "json_object"},
+            max_tokens=max(32, len(documents) * 12),
+            temperature=0,
+        )
+        if not response.choices or response.choices[0].message is None:
+            self.logger.error("Error while reranking documents with OpenAI")
+            return None
+
+        return parse_reranking_scores(
+            response.choices[0].message.content, len(documents)
+        )
 
     def construct_prompt(self, prompt: str, role: str) -> dict[str, str]:
         return {

@@ -1,7 +1,7 @@
 import os
 import re
-from math import floor
 
+import numpy as np
 from langchain_community.document_loaders import (
     CSVLoader,
     PyMuPDFLoader,
@@ -162,22 +162,17 @@ class ProcessController(BaseController):
         if len(left) != len(right):
             raise RuntimeError("Embedding client returned vectors of different sizes")
 
-        left_norm = sum(value * value for value in left) ** 0.5
-        right_norm = sum(value * value for value in right) ** 0.5
+        left_norm = np.linalg.norm(left)
+        right_norm = np.linalg.norm(right)
         if left_norm == 0 or right_norm == 0:
             raise RuntimeError("Embedding client returned a zero-length vector")
 
-        similarity = sum(a * b for a, b in zip(left, right, strict=True))
-        return 1 - similarity / (left_norm * right_norm)
+        similarity = np.dot(left, right)
+        return float(1 - similarity / (left_norm * right_norm))
 
     @staticmethod
     def _percentile(values: list[float], percentile: int) -> float:
         if not values:
             return float("inf")
 
-        ordered = sorted(values)
-        position = (len(ordered) - 1) * percentile / 100
-        lower = floor(position)
-        upper = min(lower + 1, len(ordered) - 1)
-        fraction = position - lower
-        return ordered[lower] + (ordered[upper] - ordered[lower]) * fraction
+        return float(np.percentile(values, percentile))

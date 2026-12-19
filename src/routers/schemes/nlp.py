@@ -11,3 +11,7 @@ class SearchRequest(BaseModel):
     text: str
     limit: int = 5
     search_mode: SearchModeEnum = SearchModeEnum.VECTOR
+
+
+class QueryRewriteRequest(BaseModel):
+    text: str

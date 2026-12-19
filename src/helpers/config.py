@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     OPENAI_API_URL: str | None = None
     COHERE_API_KEY: str | None = None
     OPENROUTER_API_KEY: str | None = None
+    RERANKING_BACKEND: str | None = None
+    RERANKING_MODEL_ID: str | None = None
+    RERANKING_CANDIDATE_LIMIT: int = 20
+    QUERY_REWRITER_BACKEND: str | None = None
+    QUERY_REWRITER_MODEL_ID: str | None = None
     GENERATION_MODEL_ID: str | None = None
     EMBEDDING_MODEL_ID: str | None = None
     EMBEDDING_MODEL_SIZE: int | None = None

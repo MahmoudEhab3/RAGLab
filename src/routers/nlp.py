@@ -7,7 +7,7 @@ from controllers import NLPController
 from models import ResponseSignal
 from models.ChunkModel import ChunkModel
 from models.ProjectModel import ProjectModel
-from routers.schemes.nlp import PushRequest, SearchRequest
+from routers.schemes.nlp import PushRequest, QueryRewriteRequest, SearchRequest
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -38,6 +38,9 @@ async def index_project(request: Request, project_id: str, push_request: PushReq
         generation_client=request.app.state.generation_client,
         embedding_client=request.app.state.embedding_client,
         template_parser=request.app.state.template_parser,
+        reranking_client=request.app.state.reranking_client,
+        reranking_candidate_limit=request.app.state.reranking_candidate_limit,
+        query_rewriter_client=request.app.state.query_rewriter_client,
     )
 
     page_no = 1
@@ -96,6 +99,9 @@ async def get_project_index_info(request: Request, project_id: str):
         generation_client=request.app.state.generation_client,
         embedding_client=request.app.state.embedding_client,
         template_parser=request.app.state.template_parser,
+        reranking_client=request.app.state.reranking_client,
+        reranking_candidate_limit=request.app.state.reranking_candidate_limit,
+        query_rewriter_client=request.app.state.query_rewriter_client,
     )
 
     collection_info = nlp_controller.get_vector_db_collection_info(project=project)
@@ -132,6 +138,9 @@ async def search_index(
         generation_client=request.app.state.generation_client,
         embedding_client=request.app.state.embedding_client,
         template_parser=request.app.state.template_parser,
+        reranking_client=request.app.state.reranking_client,
+        reranking_candidate_limit=request.app.state.reranking_candidate_limit,
+        query_rewriter_client=request.app.state.query_rewriter_client,
     )
 
     results = nlp_controller.search_vector_db_collection(
@@ -155,6 +164,27 @@ async def search_index(
     )
 
 
+@nlp_router.post("/query/rewrite")
+async def rewrite_query(request: Request, rewrite_request: QueryRewriteRequest):
+    nlp_controller = NLPController(
+        vectordb_client=request.app.state.vectordb_client,
+        generation_client=request.app.state.generation_client,
+        embedding_client=request.app.state.embedding_client,
+        template_parser=request.app.state.template_parser,
+        reranking_client=request.app.state.reranking_client,
+        reranking_candidate_limit=request.app.state.reranking_candidate_limit,
+        query_rewriter_client=request.app.state.query_rewriter_client,
+    )
+    rewritten_query = nlp_controller.rewrite_query(rewrite_request.text)
+
+    return JSONResponse(
+        content={
+            "query": rewrite_request.text,
+            "rewritten_query": rewritten_query,
+        }
+    )
+
+
 @nlp_router.post("/index/answer/{project_id}")
 async def answer_rag(request: Request, project_id: str, search_request: SearchRequest):
 
@@ -172,6 +202,9 @@ async def answer_rag(request: Request, project_id: str, search_request: SearchRe
         generation_client=request.app.state.generation_client,
         embedding_client=request.app.state.embedding_client,
         template_parser=request.app.state.template_parser,
+        reranking_client=request.app.state.reranking_client,
+        reranking_candidate_limit=request.app.state.reranking_candidate_limit,
+        query_rewriter_client=request.app.state.query_rewriter_client,
     )
 
     answer, full_prompt, chat_history = nlp_controller.answer_rag_question(

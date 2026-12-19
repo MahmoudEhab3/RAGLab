@@ -37,6 +37,42 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         generation_client.set_generation_model(model_id=settings.GENERATION_MODEL_ID)
         app.state.generation_client = generation_client
 
+        reranking_client = None
+        if settings.RERANKING_BACKEND:
+            if not settings.RERANKING_MODEL_ID:
+                raise RuntimeError(
+                    "RERANKING_MODEL_ID must be configured when reranking is enabled"
+                )
+            reranking_client = llm_provider_factory.create(
+                provider=settings.RERANKING_BACKEND
+            )
+            if reranking_client is None:
+                raise RuntimeError(
+                    f"Could not create reranking provider: {settings.RERANKING_BACKEND}"
+                )
+            reranking_client.set_generation_model(model_id=settings.RERANKING_MODEL_ID)
+        app.state.reranking_client = reranking_client
+        app.state.reranking_candidate_limit = settings.RERANKING_CANDIDATE_LIMIT
+
+        query_rewriter_client = None
+        if settings.QUERY_REWRITER_BACKEND:
+            if not settings.QUERY_REWRITER_MODEL_ID:
+                raise RuntimeError(
+                    "QUERY_REWRITER_MODEL_ID must be configured when query rewriting is enabled"
+                )
+            query_rewriter_client = llm_provider_factory.create(
+                provider=settings.QUERY_REWRITER_BACKEND
+            )
+            if query_rewriter_client is None:
+                raise RuntimeError(
+                    "Could not create query rewriter provider: "
+                    f"{settings.QUERY_REWRITER_BACKEND}"
+                )
+            query_rewriter_client.set_generation_model(
+                model_id=settings.QUERY_REWRITER_MODEL_ID
+            )
+        app.state.query_rewriter_client = query_rewriter_client
+
         embedding_client = llm_provider_factory.create(
             provider=settings.EMBEDDING_BACKEND
         )

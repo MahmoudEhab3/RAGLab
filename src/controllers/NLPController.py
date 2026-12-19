@@ -9,7 +9,14 @@ from .BaseController import BaseController
 
 class NLPController(BaseController):
     def __init__(
-        self, vectordb_client, generation_client, embedding_client, template_parser
+        self,
+        vectordb_client,
+        generation_client,
+        embedding_client,
+        template_parser,
+        reranking_client=None,
+        reranking_candidate_limit: int = 20,
+        query_rewriter_client=None,
     ):
         super().__init__()
 
@@ -17,6 +24,9 @@ class NLPController(BaseController):
         self.generation_client = generation_client
         self.embedding_client = embedding_client
         self.template_parser = template_parser
+        self.reranking_client = reranking_client
+        self.reranking_candidate_limit = reranking_candidate_limit
+        self.query_rewriter_client = query_rewriter_client
 
     def create_collection_name(self, project_id: str):
         return f"collection_{project_id}".strip()
@@ -34,6 +44,31 @@ class NLPController(BaseController):
             return None
 
         return json.loads(json.dumps(collection_info, default=lambda x: x.__dict__))
+
+    def rewrite_query(self, query: str) -> str:
+        if self.query_rewriter_client is None:
+            return query
+
+        system_prompt = self.template_parser.get("query_rewriter", "system_prompt")
+        user_prompt = self.template_parser.get(
+            "query_rewriter", "user_prompt", {"query": query}
+        )
+        if not system_prompt or not user_prompt:
+            raise RuntimeError("Query rewriter prompt templates are unavailable")
+
+        chat_history = [
+            self.query_rewriter_client.construct_prompt(
+                prompt=system_prompt,
+                role=self.query_rewriter_client.enums.SYSTEM.value,
+            )
+        ]
+        rewritten_query = self.query_rewriter_client.generate_text(
+            prompt=user_prompt, chat_history=chat_history
+        )
+        if not rewritten_query or not rewritten_query.strip():
+            raise RuntimeError("Query rewriter returned an empty result")
+
+        return rewritten_query.strip()
 
     def index_into_vector_db(
         self,
@@ -84,12 +119,17 @@ class NLPController(BaseController):
         search_mode: SearchModeEnum = SearchModeEnum.VECTOR,
     ):
 
+        text = self.rewrite_query(text)
+
         # step1: get collection name
         collection_name = self.create_collection_name(project_id=project.project_id)
+        retrieval_limit = limit
+        if self.reranking_client is not None:
+            retrieval_limit = max(limit, self.reranking_candidate_limit)
 
         if search_mode == SearchModeEnum.BM25:
             results = self.vectordb_client.search_by_text(
-                collection_name=collection_name, text=text, limit=limit
+                collection_name=collection_name, text=text, limit=retrieval_limit
             )
         else:
             vector = self.embedding_client.embed_text(
@@ -103,16 +143,32 @@ class NLPController(BaseController):
                     collection_name=collection_name,
                     text=text,
                     vector=vector,
-                    limit=limit,
+                    limit=retrieval_limit,
                 )
             else:
                 results = self.vectordb_client.search_by_vector(
-                    collection_name=collection_name, vector=vector, limit=limit
+                    collection_name=collection_name,
+                    vector=vector,
+                    limit=retrieval_limit,
                 )
 
         if not results:
             return False
 
+        if self.reranking_client is not None:
+            scores = self.reranking_client.rerank(
+                query=text, documents=[result.text for result in results]
+            )
+            if scores is None or len(scores) != len(results):
+                raise RuntimeError("Reranking provider returned invalid results")
+            results = [
+                type(result)(score=scores[index], text=result.text)
+                for index, result in sorted(
+                    enumerate(results), key=lambda item: scores[item[0]], reverse=True
+                )
+            ]
+
+        results = results[:limit]
         return results
 
     def answer_rag_question(

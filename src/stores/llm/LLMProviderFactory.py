@@ -1,4 +1,4 @@
-from helpers.config import Settings
+from typing import Protocol
 
 from .LLMEnums import LLMEnums
 from .providers.CoHereProvider import CoHereProvider
@@ -6,8 +6,18 @@ from .providers.OpenAIProvider import OpenAIProvider
 from .providers.OpenRouterProvider import OpenRouterProvider
 
 
+class LLMProviderConfig(Protocol):
+    OPENAI_API_KEY: str | None
+    OPENAI_API_URL: str | None
+    COHERE_API_KEY: str | None
+    OPENROUTER_API_KEY: str | None
+    INPUT_DEFAULT_MAX_CHARACTERS: int | None
+    GENERATION_DEFAULT_MAX_TOKENS: int | None
+    GENERATION_DEFAULT_TEMPERATURE: float | None
+
+
 class LLMProviderFactory:
-    def __init__(self, config: Settings):
+    def __init__(self, config: LLMProviderConfig):
         self.config = config
 
     def create(self, provider: str):

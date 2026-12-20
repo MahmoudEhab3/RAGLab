@@ -18,6 +18,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
     mongo_conn = AsyncIOMotorClient(settings.mongo_url)
     vectordb_client = None
+    ragas_evaluator = None
 
     try:
         app.state.db_client = mongo_conn[settings.mongo_db_name]
@@ -73,6 +74,37 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             )
         app.state.query_rewriter_client = query_rewriter_client
 
+        if (
+            settings.RAGAS_BACKEND
+            or settings.RAGAS_API_KEY
+            or settings.RAGAS_MODEL_ID
+            or settings.RAGAS_API_URL
+        ):
+            ragas_backend = (settings.RAGAS_BACKEND or "OPENAI").upper()
+            provider_keys = {
+                "OPENAI": settings.OPENAI_API_KEY,
+                "COHERE": settings.COHERE_API_KEY,
+                "OPENROUTER": settings.OPENROUTER_API_KEY,
+            }
+            if ragas_backend not in provider_keys:
+                raise RuntimeError(
+                    "RAGAS_BACKEND must be OPENAI, COHERE, or OPENROUTER"
+                )
+            ragas_api_key = settings.RAGAS_API_KEY or provider_keys[ragas_backend]
+            if not ragas_api_key or not settings.RAGAS_MODEL_ID:
+                raise RuntimeError(
+                    "Configure a provider API key and RAGAS_MODEL_ID for the selected RAGAS_BACKEND"
+                )
+            from controllers.RAGASEvaluator import RAGASEvaluator
+
+            ragas_evaluator = RAGASEvaluator(
+                api_key=ragas_api_key,
+                model_id=settings.RAGAS_MODEL_ID,
+                backend=ragas_backend,
+                api_url=settings.RAGAS_API_URL or None,
+            )
+        app.state.ragas_evaluator = ragas_evaluator
+
         embedding_client = llm_provider_factory.create(
             provider=settings.EMBEDDING_BACKEND
         )
@@ -107,9 +139,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         yield
     finally:
-        mongo_conn.close()
-        if vectordb_client is not None:
-            vectordb_client.disconnect()
+        try:
+            if ragas_evaluator is not None:
+                await ragas_evaluator.close()
+        finally:
+            mongo_conn.close()
+            if vectordb_client is not None:
+                vectordb_client.disconnect()
 
 
 app = FastAPI(lifespan=lifespan)

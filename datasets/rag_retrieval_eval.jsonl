@@ -1,0 +1,10 @@
+{"question":"What does retrieval-augmented generation add to a language model workflow?","reference":"It retrieves relevant information from an external knowledge source and supplies it as context to the language model when generating an answer."}
+{"question":"What are the main stages in a basic RAG pipeline?","reference":"Documents are split into chunks, the chunks are embedded and indexed, relevant chunks are retrieved for a query, and the retrieved context is given to a language model to generate an answer."}
+{"question":"Does using RAG guarantee that a generated answer is correct?","reference":"No. RAG can still produce incorrect answers when retrieval misses relevant information, returns poor or stale context, or the model makes unsupported claims."}
+{"question":"What is the role of embeddings in dense retrieval?","reference":"Embeddings represent queries and document chunks as vectors so retrieval can find semantically similar content, including passages that do not use the exact query terms."}
+{"question":"What does RAGAS Context Precision evaluate?","reference":"Context Precision evaluates whether relevant retrieved chunks are ranked ahead of irrelevant chunks for a question."}
+{"question":"What does RAGAS Context Recall evaluate?","reference":"Context Recall measures how much of the reference answer is supported by the retrieved context."}
+{"question":"What is a Qdrant collection?","reference":"A Qdrant collection is a named group of points stored with a shared vector configuration and searched together."}
+{"question":"What information can a Qdrant point contain?","reference":"A point can contain an ID, one or more vectors, and an optional payload with associated data such as text or metadata."}
+{"question":"How does HNSW help a vector database search?","reference":"HNSW is a graph-based approximate nearest-neighbor index that speeds up vector search by navigating a graph of nearby vectors."}
+{"question":"What are Qdrant payload filters used for?","reference":"Payload filters restrict search results using conditions on point metadata, such as selecting a category or document subset."}

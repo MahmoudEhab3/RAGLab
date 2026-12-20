@@ -1,52 +1,50 @@
-import os
+import importlib
+from pathlib import Path
+from string import Template
 
 
 class TemplateParser:
-    def __init__(self, language: str | None = None, default_language="en"):
-        self.current_path = os.path.dirname(os.path.abspath(__file__))
+    def __init__(
+        self,
+        language: str | None = None,
+        default_language: str = "en",
+    ):
+        self.current_path = Path(__file__).parent
         self.default_language = default_language
         self.language = default_language
 
         self.set_language(language)
 
-    def set_language(self, language: str | None):
-        if not language:
-            language = self.default_language
+    def set_language(self, language: str | None) -> None:
+        language = language or self.default_language
+        language_path = self.current_path / "locales" / language
 
-        language_path = os.path.join(self.current_path, "locales", language)
-        if os.path.exists(language_path):
+        if language_path.is_dir():
             self.language = language
         else:
             self.language = self.default_language
 
-    def get(self, group: str, key: str, vars: dict | None = None):
+    def get(
+        self,
+        group: str,
+        key: str,
+        variables: dict | None = None,
+    ) -> str | None:
         if not group or not key:
             return None
 
-        if vars is None:
-            vars = {}
+        language = self.language
+        group_path = self.current_path / "locales" / language / f"{group}.py"
 
-        group_path = os.path.join(
-            self.current_path, "locales", self.language, f"{group}.py"
-        )
-        targeted_language = self.language
-        if not os.path.exists(group_path):
-            group_path = os.path.join(
-                self.current_path, "locales", self.default_language, f"{group}.py"
-            )
-            targeted_language = self.default_language
-
-        if not os.path.exists(group_path):
+        if not group_path.is_file():
             return None
 
-        # import group module
-        module = __import__(
-            f"stores.llm.templates.locales.{targeted_language}.{group}",
-            fromlist=[group],
-        )
+        module_name = f"stores.llm.templates.locales.{language}.{group}"
+        module = importlib.import_module(module_name)
 
-        if not module:
+        template = getattr(module, key, None)
+
+        if not isinstance(template, Template):
             return None
 
-        key_attribute = getattr(module, key)
-        return key_attribute.substitute(vars)
+        return template.substitute(variables or {})

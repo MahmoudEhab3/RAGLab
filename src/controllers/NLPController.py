@@ -1,4 +1,4 @@
-import json
+from fastapi.encoders import jsonable_encoder
 
 from models.db_schemes import DataChunk, Project
 from stores.llm.LLMEnums import DocumentTypeEnum
@@ -43,9 +43,11 @@ class NLPController(BaseController):
         if collection_info is None:
             return None
 
-        return json.loads(json.dumps(collection_info, default=lambda x: x.__dict__))
+        return jsonable_encoder(collection_info)
 
-    def rewrite_query(self, query: str) -> str:
+    def rewrite_query(
+        self, query: str, history: list[tuple[str, str]] | None = None
+    ) -> str:
         if self.query_rewriter_client is None:
             return query
 
@@ -62,6 +64,14 @@ class NLPController(BaseController):
                 role=self.query_rewriter_client.enums.SYSTEM.value,
             )
         ]
+        for role, content in (history or [])[-2:]:
+            history_role = getattr(self.query_rewriter_client.enums, role.upper()).value
+            chat_history.append(
+                self.query_rewriter_client.construct_prompt(
+                    prompt=content,
+                    role=history_role,
+                )
+            )
         rewritten_query = self.query_rewriter_client.generate_text(
             prompt=user_prompt, chat_history=chat_history
         )
@@ -117,23 +127,26 @@ class NLPController(BaseController):
         text: str,
         limit: int = 10,
         search_mode: SearchModeEnum = SearchModeEnum.VECTOR,
+        rerank: bool = False,
+        rewrite: bool = False,
+        history: list[tuple[str, str]] | None = None,
     ):
 
-        text = self.rewrite_query(text)
+        query = self.rewrite_query(text, history) if rewrite else text
 
         # step1: get collection name
         collection_name = self.create_collection_name(project_id=project.project_id)
         retrieval_limit = limit
-        if self.reranking_client is not None:
+        if rerank and self.reranking_client is not None:
             retrieval_limit = max(limit, self.reranking_candidate_limit)
 
         if search_mode == SearchModeEnum.BM25:
             results = self.vectordb_client.search_by_text(
-                collection_name=collection_name, text=text, limit=retrieval_limit
+                collection_name=collection_name, text=query, limit=retrieval_limit
             )
         else:
             vector = self.embedding_client.embed_text(
-                text=text, document_type=DocumentTypeEnum.QUERY.value
+                text=query, document_type=DocumentTypeEnum.QUERY.value
             )
             if not vector:
                 return False
@@ -141,7 +154,7 @@ class NLPController(BaseController):
             if search_mode == SearchModeEnum.HYBRID:
                 results = self.vectordb_client.search_hybrid(
                     collection_name=collection_name,
-                    text=text,
+                    text=query,
                     vector=vector,
                     limit=retrieval_limit,
                 )
@@ -152,12 +165,12 @@ class NLPController(BaseController):
                     limit=retrieval_limit,
                 )
 
-        if not results:
+        if results is None:
             return False
 
-        if self.reranking_client is not None:
+        if self.reranking_client is not None and rerank and len(results) > 0:
             scores = self.reranking_client.rerank(
-                query=text, documents=[result.text for result in results]
+                query=query, documents=[result.text for result in results]
             )
             if scores is None or len(scores) != len(results):
                 raise RuntimeError("Reranking provider returned invalid results")
@@ -177,16 +190,20 @@ class NLPController(BaseController):
         query: str,
         limit: int = 10,
         search_mode: SearchModeEnum = SearchModeEnum.VECTOR,
+        history: list[tuple[str, str]] | None = None,
+        rewrite: bool = False,
+        rerank: bool = False,
     ):
 
         answer, full_prompt, chat_history = None, None, None
 
-        # step1: retrieve related documents
+        rewritten_query = self.rewrite_query(query, history) if rewrite else query
         retrieved_documents = self.search_vector_db_collection(
             project=project,
-            text=query,
+            text=rewritten_query,
             limit=limit,
             search_mode=search_mode,
+            rerank=rerank,
         )
 
         if not retrieved_documents or len(retrieved_documents) == 0:
@@ -213,7 +230,7 @@ class NLPController(BaseController):
             "rag",
             "footer_prompt",
             {
-                "query": query,
+                "query": rewritten_query,
             },
         )
 

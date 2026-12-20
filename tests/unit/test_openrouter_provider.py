@@ -42,7 +42,7 @@ def test_generate_text_sends_chat_history_and_prompt():
     )
 
 
-def test_embed_text_uses_dimensions_and_query_input_type():
+def test_embed_text_uses_query_input_type_without_dimension_override():
     provider, client = create_provider()
     provider.set_embedding_model("test-embedding-model", embedding_size=3)
     response = MagicMock()
@@ -55,7 +55,6 @@ def test_embed_text_uses_dimensions_and_query_input_type():
     client.embeddings.generate.assert_called_once_with(
         model="test-embedding-model",
         input="search phrase",
-        dimensions=3,
         encoding_format="float",
         input_type="search_query",
     )

@@ -8,8 +8,10 @@ An interactive platform for building, visualizing, and evaluating different Retr
 - Upload and process PDF, text, and CSV documents
 - Configurable fixed-size and recursive chunking
 - Vector, BM25, and hybrid retrieval with Qdrant
-- Optional Cohere, OpenAI, or OpenRouter reranking and query rewriting
-- RAGAS retrieval evaluation with Context Precision and Context Recall
+- Query rewriting to improve retrieval relevance using conversation history
+- Reranking to reorder retrieved documents by relevance
+- Support for Cohere, OpenAI, and OpenRouter for query rewriting and reranking
+- RAGAS retrieval evaluation with Context Precision and Context Recall using an LLM-as-a-Judge approach.
 - Prometheus metrics and Grafana dashboards for the service stack
 - Easy configuration through environment variables
 - Reproducible setup with `uv` and a locked dependency file

@@ -151,7 +151,6 @@ async def process_endpoint(
 
     process_controller = ProcessController(
         project_id=project_id,
-        embedding_client=request.app.state.embedding_client,
     )
 
     no_records = 0

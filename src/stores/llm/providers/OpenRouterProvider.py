@@ -114,7 +114,6 @@ class OpenRouterProvider(LLMInterface):
         response = self.client.embeddings.generate(
             model=self.embedding_model_id,
             input=self.process_text(text),
-            dimensions=self.embedding_size,
             encoding_format="float",
             input_type=input_type,
         )

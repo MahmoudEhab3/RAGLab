@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     RERANKING_CANDIDATE_LIMIT: int = 20
     QUERY_REWRITER_BACKEND: str | None = None
     QUERY_REWRITER_MODEL_ID: str | None = None
+    RAGAS_BACKEND: str | None = None
+    RAGAS_API_KEY: str | None = None
+    RAGAS_API_URL: str | None = None
+    RAGAS_MODEL_ID: str | None = None
     GENERATION_MODEL_ID: str | None = None
     EMBEDDING_MODEL_ID: str | None = None
     EMBEDDING_MODEL_SIZE: int | None = None
